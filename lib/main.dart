@@ -1,5 +1,5 @@
 import 'package:flutter/cupertino.dart';
-import 'package:talktalk/screen/vocabulary/screen.dart';
+import 'app/root_screen.dart';
 import 'core/theme/app_theme.dart';
 
 void main() {
@@ -15,7 +15,7 @@ class TalkTalkApp extends StatelessWidget {
       title: 'TalkTalk',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.theme,
-      home: const VocabularyScreen(),
+      home: const RootScreen(),
     );
   }
 }

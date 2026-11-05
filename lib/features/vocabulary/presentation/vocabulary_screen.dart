@@ -6,9 +6,7 @@ class VocabularyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CupertinoPageScaffold(
-      child: Center(
-          child: const Text('Vocabulary Screen')
-      ),
+      child: Center(child: const Text('Vocabulary Screen')),
     );
   }
 }

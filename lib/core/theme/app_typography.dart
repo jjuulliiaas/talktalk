@@ -39,7 +39,7 @@ class AppTypography {
 
   static const tabLabel = TextStyle(
     fontFamily: _family,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: FontWeight.w700,
   );
 }
