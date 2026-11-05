@@ -6,10 +6,7 @@ class AppGradients {
 
   static final pageGlow = RadialGradient(
     center: Alignment.topRight,
-      radius: 1.1,
-      colors: [
-        AppColors.amberSoft,
-        AppColors.background
-      ]
+    radius: 1.1,
+    colors: [AppColors.amberSoft, AppColors.background],
   );
 }

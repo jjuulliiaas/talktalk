@@ -12,6 +12,6 @@ import 'package:talktalk/main.dart';
 void main() {
   testWidgets('app shows vocabulary screen', (tester) async {
     await tester.pumpWidget(const TalkTalkApp());
-    expect(find.text('Vocabulary Screen'), findsOneWidget);
+    expect(find.text('My Vocabulary'), findsOneWidget);
   });
 }
