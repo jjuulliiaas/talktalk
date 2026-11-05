@@ -1,6 +1,8 @@
-import 'dart:ui';
+import 'package:flutter/cupertino.dart';
 
 class AppColors {
+  AppColors._();
+
   static const background = Color(0xFFFAF9F6);
   static const surface = Color(0xFFFFFFFF);
   static const surfaceMuted = Color(0xFFF3F1EC);
