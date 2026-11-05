@@ -1,10 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:talktalk/core/theme/app_colors.dart';
 import 'package:talktalk/core/theme/app_radii.dart';
-import 'package:talktalk/features/games/presentation/games_screen.dart';
-import 'package:talktalk/features/practice/presentation/practice_screen.dart';
-import 'package:talktalk/features/settings/presentation/settings_screen.dart';
-import 'package:talktalk/features/vocabulary/presentation/vocabulary_screen.dart';
+import 'package:talktalk/features/games/presentation/screens/games_screen.dart';
+import 'package:talktalk/features/practice/presentation/screens/practice_screen.dart';
+import 'package:talktalk/features/settings/presentation/screens/settings_screen.dart';
+import 'package:talktalk/features/vocabulary/presentation/screens/vocabulary_screen.dart';
 
 import '../core/theme/app_spacing.dart';
 
