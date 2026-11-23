@@ -5,7 +5,7 @@ import 'package:talktalk/core/theme/app_typography.dart';
 class AppTheme {
   AppTheme._();
 
-  static CupertinoThemeData get theme => CupertinoThemeData(
+  static CupertinoThemeData get theme => const CupertinoThemeData(
     brightness: Brightness.light,
     primaryColor: AppColors.tiffanyBlue,
     scaffoldBackgroundColor: AppColors.background,

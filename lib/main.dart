@@ -1,6 +1,6 @@
 import 'package:flutter/cupertino.dart';
-import 'app/root_screen.dart';
-import 'core/theme/app_theme.dart';
+import 'package:talktalk/app/root_screen.dart';
+import 'package:talktalk/core/theme/app_theme.dart';
 
 void main() {
   runApp(const TalkTalkApp());

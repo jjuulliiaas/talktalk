@@ -1,6 +1,6 @@
 import 'package:flutter/cupertino.dart';
 
-import 'app_colors.dart';
+import 'package:talktalk/core/theme/app_colors.dart';
 
 class AppTypography {
   AppTypography._();

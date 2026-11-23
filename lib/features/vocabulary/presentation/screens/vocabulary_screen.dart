@@ -1,7 +1,7 @@
 import 'package:flutter/cupertino.dart';
 
-import '../../../../core/widgets/app_page_scaffold.dart';
-import '../widgets/vocabulary_header.dart';
+import 'package:talktalk/core/widgets/app_page_scaffold.dart';
+import 'package:talktalk/features/vocabulary/presentation/widgets/vocabulary_header.dart';
 
 class VocabularyScreen extends StatelessWidget {
   const VocabularyScreen({super.key});

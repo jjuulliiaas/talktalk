@@ -1,12 +1,11 @@
 import 'package:flutter/cupertino.dart';
 import 'package:talktalk/core/theme/app_colors.dart';
 import 'package:talktalk/core/theme/app_radii.dart';
+import 'package:talktalk/core/theme/app_spacing.dart';
 import 'package:talktalk/features/games/presentation/screens/games_screen.dart';
 import 'package:talktalk/features/practice/presentation/screens/practice_screen.dart';
 import 'package:talktalk/features/settings/presentation/screens/settings_screen.dart';
 import 'package:talktalk/features/vocabulary/presentation/screens/vocabulary_screen.dart';
-
-import '../core/theme/app_spacing.dart';
 
 const Color _kActiveTabColor = AppColors.tiffanyBlueShadow;
 const Color _kInactiveTabColor = AppColors.textSecondary;
@@ -76,7 +75,7 @@ class _TabPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(
+      padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.m,
         vertical: AppSpacing.xxs,
       ),
