@@ -56,6 +56,24 @@ Dependency rules (hard):
   Wiring of concrete implementations happens only in `main.dart` / `app/`.
 - Features do not import each other's `data/` or `presentation/`.
 
+## Simplicity (the developer's rules, from code review)
+
+Code must look like what an experienced Flutter developer would write by hand
+for production, not like generated code.
+
+- YAGNI: write only what the current task needs. No "just in case" code,
+  no helpers, flags or parameters for future features.
+- Prefer the plain, idiomatic solution (e.g. a standard `copyWith` with `??`)
+  over a clever one. Add complexity only when a real case requires it, and
+  say which case.
+- Comments only where behaviour is not obvious from names (the "why", never
+  the "what"). No comments that repeat the code, no doc comment on every field.
+- No defensive duplication: validate or normalize data once, at the boundary
+  (form, parser, data layer), not again in every getter.
+- Tests check behaviour that matters, not language mechanics. A few clear
+  tests beat many trivial ones.
+- If a simpler version exists, propose it first.
+
 ## Dart style
 
 - Package imports only (`package:talktalk/...`), no relative imports.

@@ -24,6 +24,8 @@ Check, in this order:
 5. Dart style: Records vs wrapper classes, sealed results, const/final,
    package imports, hard-coded colors/sizes instead of theme tokens.
 6. Tests: new domain logic without unit tests.
+7. Simplicity (CLAUDE.md, "Simplicity"): over-engineering, code for future
+   features, comments that repeat the code, duplicated validation.
 
 Output format:
 

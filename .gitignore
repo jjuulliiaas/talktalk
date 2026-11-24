@@ -46,3 +46,5 @@ app.*.map.json
 
 # -----PROJECT DOCS-----
 /docs/
+# Personal interview prep (local only)
+/.claude/agents/interview-coach.md
