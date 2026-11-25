@@ -42,7 +42,11 @@ lib/
   app/                    app root, tab navigation
   core/                   theme tokens, shared widgets, database, utils
   features/<feature>/
-    domain/               entities, repository interfaces, pure logic
+    domain/
+      entities/           data types (WordEntry, WordAiData, AiResult)
+      services/           pure business rules (buildCloze, ReviewScheduler,
+                          AI response validator)
+      repositories/       repository interfaces
     data/                 datasources, models (DTOs), repository impls
     presentation/         providers, screens, widgets
 ```
@@ -55,6 +59,10 @@ Dependency rules (hard):
 - `presentation/` depends on domain interfaces, never on `data/` classes.
   Wiring of concrete implementations happens only in `main.dart` / `app/`.
 - Features do not import each other's `data/` or `presentation/`.
+- `core/` is only for code shared by several features and free of product
+  rules (theme, widgets, database setup). Feature logic never goes to
+  `core/utils`, even if it looks like a "helper".
+- Tests mirror `lib/` paths (`lib/a/b.dart` -> `test/a/b_test.dart`).
 
 ## Simplicity (the developer's rules, from code review)
 
