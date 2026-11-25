@@ -1,0 +1,42 @@
+// Sends real Magic Fill requests to Gemini and prints the results.
+//
+// Usage (the key is read from the environment, never from code):
+//   read -s GEMINI_API_KEY && export GEMINI_API_KEY
+//   dart run tool/try_magic_fill.dart trade-off "break the ice" cache
+
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+import 'package:talktalk/features/vocabulary/data/datasources/magic_fill/gemini_remote_datasource.dart';
+import 'package:talktalk/features/vocabulary/domain/entities/ai_result.dart';
+
+Future<void> main(List<String> args) async {
+  final apiKey = Platform.environment['GEMINI_API_KEY'];
+  if (apiKey == null || apiKey.isEmpty) {
+    stderr.writeln('Set GEMINI_API_KEY first (see the usage comment).');
+    exit(1);
+  }
+
+  final terms = args.isEmpty ? ['trade-off'] : args;
+  final client = http.Client();
+  final dataSource = GeminiRemoteDataSource(client);
+
+  for (final term in terms) {
+    final stopwatch = Stopwatch()..start();
+    final result = await dataSource.enrich(term: term, apiKey: apiKey);
+    final ms = stopwatch.elapsedMilliseconds;
+
+    switch (result) {
+      case AiSuccess success:
+        stdout
+          ..writeln('✅ $term  (${ms}ms)')
+          ..writeln('   definition: ${success.data.definition}')
+          ..writeln('   sentence:   ${success.data.contextSentence}')
+          ..writeln('   category:   ${success.data.category.label}');
+      case AiFailure failure:
+        stdout.writeln('❌ $term  (${ms}ms)  ${failure.kind.name}');
+    }
+  }
+
+  client.close();
+}
