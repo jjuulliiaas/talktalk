@@ -1,9 +1,14 @@
 import 'dart:convert';
 
+typedef MagicFillFields = ({
+  String definition,
+  String contextSentence,
+  String category,
+});
+
 /// Extracts the Magic Fill fields from a raw Gemini `generateContent`
 /// response body. Returns `null` if the body has an unexpected shape.
-({String definition, String contextSentence, String category})?
-parseMagicFillResponse(String body) {
+MagicFillFields? parseMagicFillResponse(String body) {
   final text = _extractModelText(body);
   if (text == null) return null;
 

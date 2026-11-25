@@ -93,7 +93,9 @@ class GeminiRemoteDataSource {
           'contextSentence': {'type': 'STRING'},
           'category': {
             'type': 'STRING',
-            'enum': [for (final category in WordCategory.values) category.label],
+            'enum': [
+              for (final category in WordCategory.values) category.label,
+            ],
           },
         },
         'required': ['definition', 'contextSentence', 'category'],
