@@ -27,13 +27,13 @@ Future<void> main(List<String> args) async {
     final ms = stopwatch.elapsedMilliseconds;
 
     switch (result) {
-      case AiSuccess success:
+      case final AiSuccess success:
         stdout
           ..writeln('✅ $term  (${ms}ms)')
           ..writeln('   definition: ${success.data.definition}')
           ..writeln('   sentence:   ${success.data.contextSentence}')
           ..writeln('   category:   ${success.data.category.label}');
-      case AiFailure failure:
+      case final AiFailure failure:
         stdout.writeln('❌ $term  (${ms}ms)  ${failure.kind.name}');
     }
   }
