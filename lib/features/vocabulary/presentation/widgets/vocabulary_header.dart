@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
+import 'package:talktalk/core/theme/app_colors.dart';
 import 'package:talktalk/core/theme/app_spacing.dart';
 import 'package:talktalk/core/theme/app_typography.dart';
+import 'package:talktalk/core/widgets/puffy_button.dart';
 
 class VocabularyHeader extends StatelessWidget {
   const VocabularyHeader({super.key, required this.onAdd});
@@ -15,7 +17,15 @@ class VocabularyHeader extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           const Text('My Vocabulary', style: AppTypography.largeTitle),
-          CupertinoButton.filled(onPressed: onAdd, child: const Text('+')),
+          PuffyButton(
+            circleSize: 50,
+            onPressed: onAdd,
+            child: const Icon(
+              CupertinoIcons.add,
+              color: AppColors.tiffanyText,
+              size: 26,
+            ),
+          ),
         ],
       ),
     );

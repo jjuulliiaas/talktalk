@@ -1,17 +1,21 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:provider/provider.dart';
+import 'package:talktalk/features/vocabulary/presentation/providers/words_provider.dart';
 import 'package:talktalk/main.dart';
 
+import 'fakes/fake_word_repository.dart';
+
 void main() {
-  testWidgets('app shows vocabulary screen', (tester) async {
-    await tester.pumpWidget(const TalkTalkApp());
+  testWidgets('app opens on the empty vocabulary screen', (tester) async {
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => WordsProvider(FakeWordRepository())..load(),
+        child: const TalkTalkApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
     expect(find.text('My Vocabulary'), findsOneWidget);
+    expect(find.text('Your library is empty'), findsOneWidget);
   });
 }

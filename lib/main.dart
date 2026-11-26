@@ -1,9 +1,36 @@
 import 'package:flutter/cupertino.dart';
+import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
 import 'package:talktalk/app/root_screen.dart';
+import 'package:talktalk/core/database/app_database.dart';
+import 'package:talktalk/core/storage/api_key_storage.dart';
 import 'package:talktalk/core/theme/app_theme.dart';
+import 'package:talktalk/features/vocabulary/data/datasources/magic_fill/gemini_remote_datasource.dart';
+import 'package:talktalk/features/vocabulary/data/datasources/word_local_datasource.dart';
+import 'package:talktalk/features/vocabulary/data/repositories/word_repository_impl.dart';
+import 'package:talktalk/features/vocabulary/domain/repositories/word_repository.dart';
+import 'package:talktalk/features/vocabulary/presentation/providers/words_provider.dart';
 
-void main() {
-  runApp(const TalkTalkApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final db = await openAppDatabase();
+  final WordRepository repository = WordRepositoryImpl(
+    local: WordLocalDataSource(db),
+    gemini: GeminiRemoteDataSource(http.Client()),
+    keyStorage: SecureApiKeyStorage(),
+  );
+
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => WordsProvider(repository)..load(),
+        ),
+      ],
+      child: const TalkTalkApp(),
+    ),
+  );
 }
 
 class TalkTalkApp extends StatelessWidget {
