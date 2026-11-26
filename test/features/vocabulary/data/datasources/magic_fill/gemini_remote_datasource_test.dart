@@ -29,22 +29,24 @@ const validFields = {
   'category': 'Tech & CS',
 };
 
-Future<AiResult> enrichWith(MockClient client) =>
-    GeminiRemoteDataSource(client).enrich(term: 'trade-off', apiKey: 'key');
+Future<void> fetchWith(MockClient client) =>
+    GeminiRemoteDataSource(client).fetch(term: 'trade-off', apiKey: 'key');
 
-AiFailureKind? failureKind(AiResult result) =>
-    result is AiFailure ? result.kind : null;
+Matcher throwsFailure(AiFailureKind kind) =>
+    throwsA(isA<MagicFillException>().having((e) => e.kind, 'kind', kind));
 
 void main() {
-  test('returns data for a valid response and decodes UTF-8', () async {
+  test('returns the fields and decodes UTF-8', () async {
     final client = MockClient(
       (_) async => jsonResponse(geminiBody(validFields), 200),
     );
 
-    final result = await enrichWith(client);
+    final fields = await GeminiRemoteDataSource(
+      client,
+    ).fetch(term: 'trade-off', apiKey: 'key');
 
-    expect(result, isA<AiSuccess>());
-    expect((result as AiSuccess).data.definition, 'компроміс');
+    expect(fields.definition, 'компроміс');
+    expect(fields.category, 'Tech & CS');
   });
 
   test('sends the key in a header and the term as the user message', () async {
@@ -54,21 +56,16 @@ void main() {
       return jsonResponse(geminiBody(validFields), 200);
     });
 
-    await enrichWith(client);
+    await fetchWith(client);
 
     expect(sent.headers['x-goog-api-key'], 'key');
     expect(sent.url.query, isEmpty);
     expect(sent.body, contains('"text":"trade-off"'));
   });
 
-  test('returns badResponse when the answer fails validation', () async {
-    final client = MockClient(
-      (_) async => jsonResponse(
-        geminiBody({...validFields, 'contextSentence': 'No term here.'}),
-        200,
-      ),
-    );
-    expect(failureKind(await enrichWith(client)), AiFailureKind.badResponse);
+  test('throws badResponse when the body has an unexpected shape', () {
+    final client = MockClient((_) async => jsonResponse('{}', 200));
+    expect(fetchWith(client), throwsFailure(AiFailureKind.badResponse));
   });
 
   test('maps HTTP status codes to failure kinds', () async {
@@ -81,20 +78,20 @@ void main() {
     };
     for (final entry in cases.entries) {
       final client = MockClient((_) async => http.Response('', entry.key));
-      expect(
-        failureKind(await enrichWith(client)),
-        entry.value,
+      await expectLater(
+        fetchWith(client),
+        throwsFailure(entry.value),
         reason: 'status ${entry.key}',
       );
     }
   });
 
-  test('returns offline when the request cannot be sent', () async {
+  test('throws offline when the request cannot be sent', () {
     final client = MockClient((_) => throw http.ClientException('no network'));
-    expect(failureKind(await enrichWith(client)), AiFailureKind.offline);
+    expect(fetchWith(client), throwsFailure(AiFailureKind.offline));
   });
 
-  test('returns timeout when Gemini answers too slowly', () async {
+  test('throws timeout when Gemini answers too slowly', () {
     final client = MockClient((_) async {
       await Future<void>.delayed(const Duration(milliseconds: 50));
       return jsonResponse(geminiBody(validFields), 200);
@@ -104,8 +101,9 @@ void main() {
       timeout: const Duration(milliseconds: 10),
     );
 
-    final result = await dataSource.enrich(term: 'trade-off', apiKey: 'key');
-
-    expect(failureKind(result), AiFailureKind.timeout);
+    expect(
+      dataSource.fetch(term: 'trade-off', apiKey: 'key'),
+      throwsFailure(AiFailureKind.timeout),
+    );
   });
 }

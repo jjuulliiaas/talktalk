@@ -9,6 +9,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:talktalk/features/vocabulary/data/datasources/magic_fill/gemini_remote_datasource.dart';
 import 'package:talktalk/features/vocabulary/domain/entities/ai_result.dart';
+import 'package:talktalk/features/vocabulary/domain/services/validate_magic_fill.dart';
 
 Future<void> main(List<String> args) async {
   final apiKey = Platform.environment['GEMINI_API_KEY'];
@@ -23,7 +24,7 @@ Future<void> main(List<String> args) async {
 
   for (final term in terms) {
     final stopwatch = Stopwatch()..start();
-    final result = await dataSource.enrich(term: term, apiKey: apiKey);
+    final result = await _magicFillOnce(dataSource, term, apiKey);
     final ms = stopwatch.elapsedMilliseconds;
 
     switch (result) {
@@ -39,4 +40,23 @@ Future<void> main(List<String> args) async {
   }
 
   client.close();
+}
+
+/// One attempt without retries, so the script shows raw model behaviour.
+Future<AiResult> _magicFillOnce(
+  GeminiRemoteDataSource dataSource,
+  String term,
+  String apiKey,
+) async {
+  try {
+    final fields = await dataSource.fetch(term: term, apiKey: apiKey);
+    return validateMagicFill(
+      term: term,
+      definition: fields.definition,
+      contextSentence: fields.contextSentence,
+      category: fields.category,
+    );
+  } on MagicFillException catch (e) {
+    return AiFailure(e.kind);
+  }
 }

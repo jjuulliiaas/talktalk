@@ -6,12 +6,20 @@ import 'package:talktalk/features/vocabulary/data/datasources/magic_fill/magic_f
 import 'package:talktalk/features/vocabulary/data/datasources/magic_fill/magic_fill_prompt.dart';
 import 'package:talktalk/features/vocabulary/domain/entities/ai_result.dart';
 import 'package:talktalk/features/vocabulary/domain/entities/word_category.dart';
-import 'package:talktalk/features/vocabulary/domain/services/validate_magic_fill.dart';
+
+class MagicFillException implements Exception {
+  const MagicFillException(this.kind);
+
+  final AiFailureKind kind;
+
+  @override
+  String toString() => 'MagicFillException(${kind.name})';
+}
 
 class GeminiRemoteDataSource {
   GeminiRemoteDataSource(
     this._client, {
-    this.timeout = const Duration(seconds: 15),
+    this.timeout = const Duration(seconds: 8),
   });
 
   final http.Client _client;
@@ -22,7 +30,7 @@ class GeminiRemoteDataSource {
     '$kGeminiModel:generateContent',
   );
 
-  Future<AiResult> enrich({
+  Future<MagicFillFields> fetch({
     required String term,
     required String apiKey,
   }) async {
@@ -39,35 +47,27 @@ class GeminiRemoteDataSource {
           )
           .timeout(timeout);
     } on TimeoutException {
-      return const AiFailure(AiFailureKind.timeout);
+      throw const MagicFillException(AiFailureKind.timeout);
     } on http.ClientException {
-      return const AiFailure(AiFailureKind.offline);
+      throw const MagicFillException(AiFailureKind.offline);
     }
 
     switch (response.statusCode) {
       case 200:
-        return _parse(term, utf8.decode(response.bodyBytes));
+        final fields = parseMagicFillResponse(utf8.decode(response.bodyBytes));
+        if (fields == null) {
+          throw const MagicFillException(AiFailureKind.badResponse);
+        }
+        return fields;
       case 400 || 403:
-        return const AiFailure(AiFailureKind.invalidKey);
+        throw const MagicFillException(AiFailureKind.invalidKey);
       case 429:
-        return const AiFailure(AiFailureKind.rateLimit);
+        throw const MagicFillException(AiFailureKind.rateLimit);
       case >= 500:
-        return const AiFailure(AiFailureKind.serverError);
+        throw const MagicFillException(AiFailureKind.serverError);
       default:
-        return const AiFailure(AiFailureKind.badResponse);
+        throw const MagicFillException(AiFailureKind.badResponse);
     }
-  }
-
-  AiResult _parse(String term, String body) {
-    final fields = parseMagicFillResponse(body);
-    if (fields == null) return const AiFailure(AiFailureKind.badResponse);
-
-    return validateMagicFill(
-      term: term,
-      definition: fields.definition,
-      contextSentence: fields.contextSentence,
-      category: fields.category,
-    );
   }
 
   Map<String, Object> _requestBody(String term) => {
