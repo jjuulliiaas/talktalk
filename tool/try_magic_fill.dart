@@ -35,7 +35,7 @@ Future<void> main(List<String> args) async {
           ..writeln('   sentence:   ${success.data.contextSentence}')
           ..writeln('   category:   ${success.data.category.label}');
       case final AiFailure failure:
-        stdout.writeln('❌ $term  (${ms}ms)  ${failure.kind.name}');
+        stdout.writeln('❌ $term  (${ms}ms)  ${failure.reason.name}');
     }
   }
 
@@ -57,6 +57,6 @@ Future<AiResult> _magicFillOnce(
       category: fields.category,
     );
   } on MagicFillException catch (e) {
-    return AiFailure(e.kind);
+    return AiFailure(e.reason);
   }
 }

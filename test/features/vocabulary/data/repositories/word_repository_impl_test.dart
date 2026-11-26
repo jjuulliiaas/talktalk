@@ -25,7 +25,7 @@ class FakeKeyStorage implements ApiKeyStorage {
 }
 
 /// Answers each request with the next item from [responses]:
-/// either [MagicFillFields] or an [AiFailureKind] to throw.
+/// either [MagicFillFields] or an [AiFailureReason] to throw.
 class FakeGemini extends GeminiRemoteDataSource {
   FakeGemini(this.responses) : super(http.Client());
 
@@ -38,7 +38,7 @@ class FakeGemini extends GeminiRemoteDataSource {
     required String apiKey,
   }) async {
     final response = responses[calls++];
-    if (response is AiFailureKind) throw MagicFillException(response);
+    if (response is AiFailureReason) throw MagicFillException(response);
     return response as MagicFillFields;
   }
 }
@@ -74,15 +74,15 @@ void main() {
         keyStorage: FakeKeyStorage(key),
       );
 
-  AiFailureKind? failureKind(AiResult result) =>
-      result is AiFailure ? result.kind : null;
+  AiFailureReason? failureReason(AiResult result) =>
+      result is AiFailure ? result.reason : null;
 
   test('returns noKey without calling Gemini', () async {
     final gemini = FakeGemini([]);
 
     final result = await repository(gemini, key: null).magicFill('trade-off');
 
-    expect(failureKind(result), AiFailureKind.noKey);
+    expect(failureReason(result), AiFailureReason.noKey);
     expect(gemini.calls, 0);
   });
 
@@ -96,7 +96,7 @@ void main() {
   });
 
   test('retries once after a temporary server error', () async {
-    final gemini = FakeGemini([AiFailureKind.serverError, goodFields]);
+    final gemini = FakeGemini([AiFailureReason.serverError, goodFields]);
 
     final result = await repository(gemini).magicFill('trade-off');
 
@@ -114,20 +114,23 @@ void main() {
   });
 
   test('gives up after the second failure', () async {
-    final gemini = FakeGemini([AiFailureKind.timeout, AiFailureKind.timeout]);
+    final gemini = FakeGemini([
+      AiFailureReason.timeout,
+      AiFailureReason.timeout,
+    ]);
 
     final result = await repository(gemini).magicFill('trade-off');
 
-    expect(failureKind(result), AiFailureKind.timeout);
+    expect(failureReason(result), AiFailureReason.timeout);
     expect(gemini.calls, 2);
   });
 
   test('does not retry an invalid key', () async {
-    final gemini = FakeGemini([AiFailureKind.invalidKey]);
+    final gemini = FakeGemini([AiFailureReason.invalidKey]);
 
     final result = await repository(gemini).magicFill('trade-off');
 
-    expect(failureKind(result), AiFailureKind.invalidKey);
+    expect(failureReason(result), AiFailureReason.invalidKey);
     expect(gemini.calls, 1);
   });
 }

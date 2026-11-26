@@ -11,12 +11,12 @@ final class AiSuccess extends AiResult {
 }
 
 final class AiFailure extends AiResult {
-  const AiFailure(this.kind);
+  const AiFailure(this.reason);
 
-  final AiFailureKind kind;
+  final AiFailureReason reason;
 }
 
-enum AiFailureKind {
+enum AiFailureReason {
   noKey,
   offline,
   timeout,

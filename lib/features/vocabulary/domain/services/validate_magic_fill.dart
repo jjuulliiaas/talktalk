@@ -9,7 +9,7 @@ AiResult validateMagicFill({
   required String contextSentence,
   required String category,
 }) {
-  const failure = AiFailure(AiFailureKind.badResponse);
+  const failure = AiFailure(AiFailureReason.badResponse);
 
   if (definition.trim().isEmpty) return failure;
 

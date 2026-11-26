@@ -18,10 +18,10 @@ class WordRepositoryImpl implements WordRepository {
   final GeminiRemoteDataSource _gemini;
   final ApiKeyStorage _keyStorage;
 
-  static const Set<AiFailureKind> _retryable = {
-    AiFailureKind.serverError,
-    AiFailureKind.timeout,
-    AiFailureKind.badResponse,
+  static const Set<AiFailureReason> _retryable = {
+    AiFailureReason.serverError,
+    AiFailureReason.timeout,
+    AiFailureReason.badResponse,
   };
 
   @override
@@ -46,11 +46,11 @@ class WordRepositoryImpl implements WordRepository {
   Future<AiResult> magicFill(String term) async {
     final apiKey = await _keyStorage.read();
     if (apiKey == null || apiKey.trim().isEmpty) {
-      return const AiFailure(AiFailureKind.noKey);
+      return const AiFailure(AiFailureReason.noKey);
     }
 
     final result = await _requestOnce(term, apiKey);
-    if (result is AiFailure && _retryable.contains(result.kind)) {
+    if (result is AiFailure && _retryable.contains(result.reason)) {
       return _requestOnce(term, apiKey);
     }
     return result;
@@ -66,7 +66,7 @@ class WordRepositoryImpl implements WordRepository {
         category: fields.category,
       );
     } on MagicFillException catch (e) {
-      return AiFailure(e.kind);
+      return AiFailure(e.reason);
     }
   }
 }

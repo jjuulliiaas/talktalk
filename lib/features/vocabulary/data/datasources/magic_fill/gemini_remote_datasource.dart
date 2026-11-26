@@ -8,12 +8,12 @@ import 'package:talktalk/features/vocabulary/domain/entities/ai_result.dart';
 import 'package:talktalk/features/vocabulary/domain/entities/word_category.dart';
 
 class MagicFillException implements Exception {
-  const MagicFillException(this.kind);
+  const MagicFillException(this.reason);
 
-  final AiFailureKind kind;
+  final AiFailureReason reason;
 
   @override
-  String toString() => 'MagicFillException(${kind.name})';
+  String toString() => 'MagicFillException(${reason.name})';
 }
 
 class GeminiRemoteDataSource {
@@ -47,26 +47,26 @@ class GeminiRemoteDataSource {
           )
           .timeout(timeout);
     } on TimeoutException {
-      throw const MagicFillException(AiFailureKind.timeout);
+      throw const MagicFillException(AiFailureReason.timeout);
     } on http.ClientException {
-      throw const MagicFillException(AiFailureKind.offline);
+      throw const MagicFillException(AiFailureReason.offline);
     }
 
     switch (response.statusCode) {
       case 200:
         final fields = parseMagicFillResponse(utf8.decode(response.bodyBytes));
         if (fields == null) {
-          throw const MagicFillException(AiFailureKind.badResponse);
+          throw const MagicFillException(AiFailureReason.badResponse);
         }
         return fields;
       case 400 || 403:
-        throw const MagicFillException(AiFailureKind.invalidKey);
+        throw const MagicFillException(AiFailureReason.invalidKey);
       case 429:
-        throw const MagicFillException(AiFailureKind.rateLimit);
+        throw const MagicFillException(AiFailureReason.rateLimit);
       case >= 500:
-        throw const MagicFillException(AiFailureKind.serverError);
+        throw const MagicFillException(AiFailureReason.serverError);
       default:
-        throw const MagicFillException(AiFailureKind.badResponse);
+        throw const MagicFillException(AiFailureReason.badResponse);
     }
   }
 

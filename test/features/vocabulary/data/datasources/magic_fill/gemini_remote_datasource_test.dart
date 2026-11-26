@@ -32,8 +32,9 @@ const validFields = {
 Future<void> fetchWith(MockClient client) =>
     GeminiRemoteDataSource(client).fetch(term: 'trade-off', apiKey: 'key');
 
-Matcher throwsFailure(AiFailureKind kind) =>
-    throwsA(isA<MagicFillException>().having((e) => e.kind, 'kind', kind));
+Matcher throwsFailure(AiFailureReason reason) => throwsA(
+  isA<MagicFillException>().having((e) => e.reason, 'reason', reason),
+);
 
 void main() {
   test('returns the fields and decodes UTF-8', () async {
@@ -65,16 +66,16 @@ void main() {
 
   test('throws badResponse when the body has an unexpected shape', () {
     final client = MockClient((_) async => jsonResponse('{}', 200));
-    expect(fetchWith(client), throwsFailure(AiFailureKind.badResponse));
+    expect(fetchWith(client), throwsFailure(AiFailureReason.badResponse));
   });
 
-  test('maps HTTP status codes to failure kinds', () async {
+  test('maps HTTP status codes to failure reasons', () async {
     final cases = {
-      400: AiFailureKind.invalidKey,
-      403: AiFailureKind.invalidKey,
-      429: AiFailureKind.rateLimit,
-      503: AiFailureKind.serverError,
-      404: AiFailureKind.badResponse,
+      400: AiFailureReason.invalidKey,
+      403: AiFailureReason.invalidKey,
+      429: AiFailureReason.rateLimit,
+      503: AiFailureReason.serverError,
+      404: AiFailureReason.badResponse,
     };
     for (final entry in cases.entries) {
       final client = MockClient((_) async => http.Response('', entry.key));
@@ -88,7 +89,7 @@ void main() {
 
   test('throws offline when the request cannot be sent', () {
     final client = MockClient((_) => throw http.ClientException('no network'));
-    expect(fetchWith(client), throwsFailure(AiFailureKind.offline));
+    expect(fetchWith(client), throwsFailure(AiFailureReason.offline));
   });
 
   test('throws timeout when Gemini answers too slowly', () {
@@ -103,7 +104,7 @@ void main() {
 
     expect(
       dataSource.fetch(term: 'trade-off', apiKey: 'key'),
-      throwsFailure(AiFailureKind.timeout),
+      throwsFailure(AiFailureReason.timeout),
     );
   });
 }
