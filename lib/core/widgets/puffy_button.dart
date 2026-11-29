@@ -13,6 +13,10 @@ class PuffyButton extends StatefulWidget {
     this.color = AppColors.tiffanyBlue,
     this.lipColor = AppColors.tiffanyBlueShadow,
     this.circleSize,
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: AppSpacing.xxl,
+      vertical: AppSpacing.m,
+    ),
   });
 
   final VoidCallback? onPressed;
@@ -23,6 +27,9 @@ class PuffyButton extends StatefulWidget {
   /// Makes the button a circle of this size (e.g. the "+" button).
   /// Without it the button is a pill that fits its child.
   final double? circleSize;
+
+  /// Inner padding of a pill button; ignored for circles.
+  final EdgeInsets padding;
 
   @override
   State<PuffyButton> createState() => _PuffyButtonState();
@@ -51,34 +58,31 @@ class _PuffyButtonState extends State<PuffyButton> {
         onTapUp: (_) => _setPressed(false),
         onTapCancel: () => _setPressed(false),
         onTap: widget.onPressed,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 100),
-          width: circleSize,
-          height: circleSize,
-          // Reserves space for the lip so the layout never changes;
-          // the press is drawn with transform only.
-          margin: const EdgeInsets.only(bottom: _lipHeight),
-          transform: Matrix4.translationValues(0, _lipHeight - lip, 0),
-          padding: circleSize == null
-              ? const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xxl,
-                  vertical: AppSpacing.m,
-                )
-              : null,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: widget.onPressed == null
-                ? AppColors.borderLight
-                : widget.color,
-            shape: circleSize == null ? BoxShape.rectangle : BoxShape.circle,
-            borderRadius: circleSize == null
-                ? BorderRadius.circular(AppRadii.button)
-                : null,
-            boxShadow: [
-              BoxShadow(color: widget.lipColor, offset: Offset(0, lip)),
-            ],
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 150),
+          opacity: widget.onPressed == null ? 0.45 : 1,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 100),
+            width: circleSize,
+            height: circleSize,
+            // Reserves space for the lip so the layout never changes;
+            // the press is drawn with transform only.
+            margin: const EdgeInsets.only(bottom: _lipHeight),
+            transform: Matrix4.translationValues(0, _lipHeight - lip, 0),
+            padding: circleSize == null ? widget.padding : null,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: widget.color,
+              shape: circleSize == null ? BoxShape.rectangle : BoxShape.circle,
+              borderRadius: circleSize == null
+                  ? BorderRadius.circular(AppRadii.button)
+                  : null,
+              boxShadow: [
+                BoxShadow(color: widget.lipColor, offset: Offset(0, lip)),
+              ],
+            ),
+            child: widget.child,
           ),
-          child: widget.child,
         ),
       ),
     );

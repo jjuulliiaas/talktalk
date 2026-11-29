@@ -15,15 +15,18 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final db = await openAppDatabase();
+  final ApiKeyStorage keyStorage = SecureApiKeyStorage();
   final WordRepository repository = WordRepositoryImpl(
     local: WordLocalDataSource(db),
     gemini: GeminiRemoteDataSource(http.Client()),
-    keyStorage: SecureApiKeyStorage(),
+    keyStorage: keyStorage,
   );
 
   runApp(
     MultiProvider(
       providers: [
+        Provider<ApiKeyStorage>.value(value: keyStorage),
+        Provider<WordRepository>.value(value: repository),
         ChangeNotifierProvider(
           create: (_) => WordsProvider(repository)..load(),
         ),

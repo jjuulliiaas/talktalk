@@ -7,7 +7,8 @@ import 'package:talktalk/core/widgets/puffy_button.dart';
 class VocabularyHeader extends StatelessWidget {
   const VocabularyHeader({super.key, required this.onAdd});
 
-  final VoidCallback onAdd;
+  /// `null` hides the button (the empty state shows its own).
+  final VoidCallback? onAdd;
 
   @override
   Widget build(BuildContext context) {

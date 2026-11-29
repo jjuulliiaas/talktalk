@@ -37,6 +37,21 @@ class AppTypography {
     color: AppColors.textPrimary,
   );
 
+  static const sectionLabel = TextStyle(
+    fontFamily: _family,
+    fontSize: 13,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0.6,
+    color: AppColors.textSecondary,
+  );
+
+  static const button = TextStyle(
+    fontFamily: _family,
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
+    color: AppColors.textPrimary,
+  );
+
   static const tabLabel = TextStyle(
     fontFamily: _family,
     fontSize: 12,
