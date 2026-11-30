@@ -1,150 +1,37 @@
-# TalkTalk — AI vocabulary trainer for developers
+# TalkTalk
 
-> Type a word → Gemini fills in the meaning, an example and the category →
-> spaced repetition brings it back when you're about to forget it.
-
-TalkTalk is an offline-first Flutter app (iOS-style UI) for Ukrainian-speaking
-developers and students who learn English from real reading: documentation,
-articles, code reviews.
+A Flutter app for learning English words. You type a word, Gemini fills in the
+meaning in Ukrainian, an example sentence and a category, and the app reminds
+you to repeat the word later.
 
 <p align="center">
   <img src="media/demo.gif" width="320"
-       alt="Typing a term, Magic Fill filling the definition, sentence, cloze and category, and the new card appearing in the list">
+       alt="Typing a word, Magic Fill filling the fields, and the new card in the list">
 </p>
 
-## The problem
+## Why I made it
 
-Words you meet while reading get lost. Writing a translation, an example and a
-category for every word by hand is tedious, so most words never reach your
-notes — and a word without review is forgotten within days.
+I'm a Flutter developer and I learn English from documentation, articles and my
+English course. New words got lost all the time, because writing a translation
+and an example for every word by hand takes too long. So I made an app where I
+only type the word and the rest is filled in for me.
 
-## What I built with AI
+## What is interesting here
 
-**Magic Fill**: you type only the term, Gemini returns a Ukrainian definition
-(by meaning, never word by word), a short real-world sentence and a category.
-The app builds the fill-the-gap quiz sentence itself and schedules reviews.
-
-The interesting part is not the API call, but making a non-deterministic model
-reliable enough for a product:
-
-```mermaid
-flowchart LR
-    T[term] --> K{API key?}
-    K -- no --> NK[noKey: fill in manually]
-    K -- yes --> G[Gemini REST<br/>system prompt v2<br/>+ JSON response schema]
-    G --> P[parser:<br/>shape & types]
-    P --> V[validator:<br/>product rules]
-    V -- ok --> C[buildCloze locally] --> S[(SQLite)]
-    V -- bad --> R{temporary?<br/>serverError / timeout /<br/>badResponse}
-    P -- bad --> R
-    R -- yes, once --> G
-    R -- no --> F[clear message,<br/>manual input stays]
-```
-
-- **Structured output.** Gemini must return exactly three fields; the category
-  is an enum in the response schema.
-- **Validation in pure Dart.** Fields are non-empty, the category is known and
-  the sentence contains the term in the exact form typed — otherwise the cloze
-  can't be built and the answer is rejected.
-- **AI only where intelligence is needed.** The cloze (`[___]` sentence) is
-  built locally from the example, not asked from the model: deterministic,
-  testable, works offline and for manual input.
-- **Typed failures.** `sealed class AiResult` → `AiSuccess(data)` or
-  `AiFailure(reason)` with 7 reasons (`noKey`, `offline`, `timeout`,
-  `invalidKey`, `rateLimit`, `serverError`, `badResponse`); each has its own
-  message in the UI. The user's typed text is never overwritten and saving a
-  word never depends on AI.
-- **Retries based on data.** My first real run had 3 temporary failures out of
-  8 requests while successful answers took ≤ ~1.1 s, so the app uses an 8 s
-  timeout and exactly one retry for temporary failures only.
-- **Prompt injection.** Rules go to `systemInstruction`, the term is sent as a
-  separate user message; anything odd still has to pass the validator.
-
-## Results
-
-`tool/eval_magic_fill.dart` runs 25 fixed terms (10 tech, 5 academic,
-6 idioms, 4 general) through the real pipeline.
-Full reports: [v1](eval/magic_fill_v1.md), [v2](eval/magic_fill_v2.md).
-
-| Metric | Prompt v1 | Prompt v2 |
-|---|---|---|
-| Valid answer on the first attempt | 100% | 100% |
-| Category matches expectation | 88% | **92%** |
-| Definition starts lowercase, no final period | ~56%¹ | **100%** |
-| Definition ≤ 10 words / sentence 8–15 words | 100% / 100% | 100% / 100% |
-| Latency, median / slowest | 731 / 1143 ms | 733 / 1150 ms |
-
-¹ Counted by hand from the v1 console log (18 of 25 answers); the metric was
-added in v2.
-
-What changed in v2: a formatting rule for definitions and an explicit rule for
-academic vocabulary. The examples in the prompt deliberately use words that are
-**not** in the eval set, so the eval isn't "taught to the test".
-
-Honest limits: 25 terms and one run per version; the model is
-non-deterministic, so ±1–2 category differences can be noise. Remaining
-mismatches are trade-offs of my own rule "prefer the technical meaning"
-(`paradigm` → Tech & CS).
-
-## Architecture
-
-Feature-first Clean Architecture; dependencies point inward, the domain is
-plain Dart with no Flutter, SQLite or HTTP imports.
-
-```
-lib/
-  core/                     database, secure key storage, theme, shared widgets
-  features/vocabulary/
-    domain/                 entities, WordRepository (interface), pure rules:
-                            buildCloze, validateMagicFill, scheduleNextReview
-    data/                   SQLite datasource + WordModel, Gemini datasource
-                            (prompt, parser), WordRepositoryImpl
-    presentation/           WordsProvider, MagicFillProvider, screens, widgets
-```
-
-- **State:** `provider` (`ChangeNotifier`); one `notifyListeners()` per state
-  change; state is read-only outside the provider.
-- **Storage:** SQLite as the source of truth; the Gemini key lives in the
-  iOS Keychain / Android Keystore (`flutter_secure_storage`).
-- **Spaced repetition:** 1 → 3 → 7 → 14 days, "I forgot" → back to level 0 in
-  4 hours. A pure function with `now` as a parameter — and a test that catches
-  the interval bug my first version had.
-- **Dependency injection** through constructors (database, HTTP client, key
-  storage), wired once in `main.dart`, so every layer is tested with fakes.
-
-## Tests
-
-57 tests, no emulator needed: domain rules, the Gemini parser, HTTP error
-mapping with a mock client (status codes, timeout, offline, UTF-8 decoding — a
-real bug the tests found), SQLite round-trips on an in-memory database,
-repository retries with a fake Gemini, and the provider.
-
-```bash
-flutter test
-```
-
-## AI-assisted development
-
-I built TalkTalk together with Claude Code and treated it like a teammate whose
-code I review, not like an autocomplete:
-
-- `CLAUDE.md` — project rules (layers, Provider, SQLite, AI rules, simplicity)
-  that the assistant reads in every session. Some rules came from my own code
-  review: e.g. "no code for future features" after I rejected an
-  over-engineered first version of `WordEntry`.
-- `.claude/agents/flutter-reviewer.md` — a review agent I run on the diff
-  before committing.
-- A strict `analysis_options.yaml` for everything a linter can check.
-- Decisions with reasons and rejected alternatives are logged as I go.
-
-I wrote the product concept, the designs, the design system and architecture,
-the prompt requirements and parts of the code (the AI response validator,
-`WordModel`, `WordsProvider`); the rest was drafted with Claude and reviewed,
-simplified and tested by me.
+- AI answers are checked before they get into the app. The model returns JSON
+  with a fixed schema, then my validator checks that nothing is empty, the
+  category is one of ours and the example really contains the word.
+- If something goes wrong (no key, no internet, timeout, bad answer), the user
+  sees a clear message and can still save the word by hand.
+- The quiz sentence with a gap is made by the app, not by AI. It's simple text
+  work, so there is no reason to ask a model for it.
+- I measured the quality instead of guessing. 25 test words, two versions of
+  the prompt: 100% valid answers, about 0.7 s per answer, category accuracy
+  went from 88% to 92% and definition formatting from ~56% to 100% after v2.
 
 ## Run it
 
-Requires Flutter (Dart ≥ 3.12) and a free Gemini API key from
+You need Flutter (Dart 3.12+) and a free Gemini API key from
 [Google AI Studio](https://aistudio.google.com).
 
 ```bash
@@ -152,28 +39,125 @@ flutter pub get
 flutter run
 ```
 
-Open **Settings**, paste the key, then **+ → type a word → ✨ Magic Fill**.
-The key stays on the device; only the typed term is sent to Gemini. (On the
-free tier Google may use requests to improve its products — another reason
-nothing personal is sent.)
+Open Settings, paste the key, then press + and try Magic Fill. The key stays on
+the device (Keychain/Keystore), only the word itself is sent to Gemini.
 
-Eval and a quick manual check from the terminal:
+<details>
+<summary>How Magic Fill works</summary>
 
-```bash
-read -s GEMINI_API_KEY && export GEMINI_API_KEY   # not saved in shell history
-dart run tool/eval_magic_fill.dart
-dart run tool/try_magic_fill.dart trade-off "break the ice"
+```mermaid
+flowchart LR
+    T[word] --> K{API key?}
+    K -- no --> NK[message: add a key or fill in by hand]
+    K -- yes --> G[Gemini, prompt v2 + JSON schema]
+    G --> P[parser]
+    P --> V[validator]
+    V -- ok --> C[build quiz sentence] --> S[(SQLite)]
+    V -- bad --> R{temporary problem?}
+    P -- bad --> R
+    R -- yes, one retry --> G
+    R -- no --> F[message, user input stays]
 ```
 
-## Next steps
+- The prompt rules go to `systemInstruction` and the word goes as a separate
+  message, so text inside the word is not treated as instructions.
+- Results are a sealed class: `AiSuccess(data)` or `AiFailure(reason)`, with 7
+  reasons. Each reason has its own message on the screen.
+- My first real run had 3 temporary errors out of 8 requests, and good answers
+  came in about 1 s. Because of that the app waits 8 s and retries once, only
+  for temporary errors (server error, timeout, bad answer).
+- Magic Fill never overwrites what the user already typed.
 
-- Practice screen on top of the existing scheduler; Undo after swipe-to-delete.
-- A "Business" category: real words from my English course (shareholders,
-  outsourcing) end up in Tech & CS.
-- Prompt v3: in rare cases the v2 formatting rule leaks into the example
-  sentence (lowercase, no period) — add a sentence-format metric to the eval.
-- Offline queue: save without network, enrich later in a batch.
-- Use the sentence where the user met the word to pick the right meaning.
-- Longer review intervals (14 → 30 days).
-- Optional sync (e.g. Supabase) and a server-side proxy for the API key.
-- Mini-games from the designs (Speed Match).
+</details>
+
+<details>
+<summary>Eval results</summary>
+
+`tool/eval_magic_fill.dart` sends 25 fixed words (10 tech, 5 academic, 6
+idioms, 4 general) through the real pipeline. Full reports:
+[v1](eval/magic_fill_v1.md), [v2](eval/magic_fill_v2.md).
+
+| | Prompt v1 | Prompt v2 |
+|---|---|---|
+| Valid answer on the first try | 100% | 100% |
+| Category matches what I expected | 88% | 92% |
+| Definition starts lowercase, no period | ~56% (counted by hand) | 100% |
+| Definition up to 10 words, sentence 8-15 words | 100% | 100% |
+| Median / slowest answer | 731 / 1143 ms | 733 / 1150 ms |
+
+In v2 I added a formatting rule and a rule for academic words. The example words
+in the prompt are not from the test set, otherwise the numbers would be too
+optimistic.
+
+To be honest, 25 words and one run is a small test, and the model answers a bit
+differently each time, so one category up or down can be just noise. Some
+"mistakes" come from my own rule to prefer the technical meaning of a word
+(for example `paradigm` goes to Tech & CS).
+
+```bash
+read -s GEMINI_API_KEY && export GEMINI_API_KEY
+dart run tool/eval_magic_fill.dart
+```
+
+</details>
+
+<details>
+<summary>Architecture and tests</summary>
+
+Feature-first Clean Architecture. The domain layer is plain Dart, without
+Flutter, SQLite or HTTP.
+
+```
+lib/
+  core/                  database, key storage, theme, shared widgets
+  features/vocabulary/
+    domain/              entities, WordRepository, rules (cloze, validator,
+                         spaced repetition)
+    data/                SQLite, Gemini (prompt, parser), WordRepositoryImpl
+    presentation/        providers, screens, widgets
+```
+
+- State management with `provider`.
+- SQLite is the source of truth, the app works offline (only Magic Fill needs
+  internet).
+- Spaced repetition: 1, 3, 7, 14 days, and "I forgot" brings the word back in
+  4 hours.
+- Dependencies go through constructors and are created once in `main.dart`, so
+  everything can be tested with fakes.
+
+57 tests, no emulator needed: domain rules, the Gemini parser, HTTP errors with
+a mock client (one test found a real UTF-8 bug), SQLite on an in-memory
+database, retries and the provider.
+
+```bash
+flutter test
+```
+
+</details>
+
+<details>
+<summary>How I worked with AI</summary>
+
+I built TalkTalk together with Claude Code. I wrote the concept, the designs,
+the design system and the architecture, the prompt requirements and some of the
+code (the AI answer validator, `WordModel`, `WordsProvider`). The rest Claude
+drafted, and I reviewed it, simplified it and tested it.
+
+- `CLAUDE.md` has the project rules. Some of them came from my reviews, for
+  example "no code for future features" after I rejected a too complicated
+  first version of `WordEntry`.
+- `.claude/agents/flutter-reviewer.md` is a review agent I run before commits.
+- A strict `analysis_options.yaml` covers everything a linter can check.
+
+</details>
+
+## What's next
+
+- Practice screen (the logic is ready, the UI is not) and Undo after delete.
+- A Business category, because many words from my English course end up in
+  Tech & CS.
+- Prompt v3: sometimes the formatting rule from v2 also changes the example
+  sentence.
+- Offline queue: save without internet and fill in later.
+- Use the sentence where I met the word to pick the right meaning.
+- Maybe sync with Supabase and a small games from my designs.
