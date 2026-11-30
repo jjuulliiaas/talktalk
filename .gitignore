@@ -48,3 +48,6 @@ app.*.map.json
 /docs/
 # Personal interview prep (local only)
 /.claude/agents/interview-coach.md
+
+# Screen recordings (the README uses media/demo.gif)
+*.mov

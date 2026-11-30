@@ -48,10 +48,12 @@ class WordsProvider extends ChangeNotifier {
   }
 
   Future<void> deleteWord(WordEntry entry) async {
-    await _repository.deleteWord(entry.id!);
-
+    // Remove from the list first: a swiped card must leave the screen
+    // immediately, before the database answers.
     _words = _words.where((w) => w.id != entry.id).toList();
     notifyListeners();
+
+    await _repository.deleteWord(entry.id!);
   }
 
   Future<void> toggleFavorite(WordEntry entry) async {

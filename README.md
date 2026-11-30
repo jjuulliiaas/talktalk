@@ -7,7 +7,10 @@ TalkTalk is an offline-first Flutter app (iOS-style UI) for Ukrainian-speaking
 developers and students who learn English from real reading: documentation,
 articles, code reviews.
 
-<!-- Demo: add a GIF of Magic Fill here -->
+<p align="center">
+  <img src="media/demo.gif" width="320"
+       alt="Typing a term, Magic Fill filling the definition, sentence, cloze and category, and the new card appearing in the list">
+</p>
 
 ## The problem
 
@@ -164,7 +167,11 @@ dart run tool/try_magic_fill.dart trade-off "break the ice"
 
 ## Next steps
 
-- Practice screen on top of the existing scheduler; swipe-to-delete with Undo.
+- Practice screen on top of the existing scheduler; Undo after swipe-to-delete.
+- A "Business" category: real words from my English course (shareholders,
+  outsourcing) end up in Tech & CS.
+- Prompt v3: in rare cases the v2 formatting rule leaks into the example
+  sentence (lowercase, no period) — add a sentence-format metric to the eval.
 - Offline queue: save without network, enrich later in a batch.
 - Use the sentence where the user met the word to pick the right meaning.
 - Longer review intervals (14 → 30 days).

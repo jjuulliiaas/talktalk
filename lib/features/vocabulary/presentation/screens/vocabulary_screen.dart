@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
 import 'package:talktalk/core/theme/app_colors.dart';
+import 'package:talktalk/core/theme/app_radii.dart';
 import 'package:talktalk/core/theme/app_spacing.dart';
 import 'package:talktalk/core/theme/app_typography.dart';
 import 'package:talktalk/core/widgets/app_page_scaffold.dart';
@@ -62,9 +63,15 @@ class VocabularyScreen extends StatelessWidget {
                     const SizedBox(height: AppSpacing.m),
                 itemBuilder: (context, index) {
                   final word = words[index];
-                  return WordCard(
-                    word: word,
-                    onFavorite: () => provider.toggleFavorite(word),
+                  return Dismissible(
+                    key: ValueKey(word.id),
+                    direction: DismissDirection.endToStart,
+                    background: const _DeleteBackground(),
+                    onDismissed: (_) => provider.deleteWord(word),
+                    child: WordCard(
+                      word: word,
+                      onFavorite: () => provider.toggleFavorite(word),
+                    ),
                   );
                 },
               ),
@@ -112,6 +119,40 @@ class _EmptyState extends StatelessWidget {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Pink "Delete" panel revealed by swiping a card left (design page 1).
+class _DeleteBackground extends StatelessWidget {
+  const _DeleteBackground();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.only(right: AppSpacing.xxl),
+      decoration: BoxDecoration(
+        color: AppColors.babyPink,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        boxShadow: const [
+          BoxShadow(color: AppColors.babyPinkShadow, offset: Offset(0, 4)),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(CupertinoIcons.trash, color: AppColors.pinkText),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            'Delete',
+            style: AppTypography.tabLabel.copyWith(
+              fontSize: 14,
+              color: AppColors.pinkText,
+            ),
+          ),
         ],
       ),
     );
